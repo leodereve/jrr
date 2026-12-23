@@ -159,7 +159,7 @@ extension McwsApiAudioSearch on McwsApi {
     required String query,
     int startIndex = 0,
   }) => filesSearch(
-    query: '[Media Type]=Audio [Channels]=2 $query',
+    query: '[Media Type]=Audio $query',
     startIndex: startIndex,
   );
 }
