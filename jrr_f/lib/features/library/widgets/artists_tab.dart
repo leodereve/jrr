@@ -117,9 +117,9 @@ class _ArtistsTabScreenState extends ConsumerState<ArtistsTabScreen> {
                 ),
               ),
               if (_query.isEmpty)
-                ..._buildArtistSlivers(context, filteredArtists)
+                ..._buildArtistSlivers(filteredArtists)
               else
-                ..._buildGlobalSearchSlivers(context, ref, filteredArtists),
+                ..._buildGlobalSearchSlivers(ref, filteredArtists),
               const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
             ],
           ),
@@ -128,7 +128,7 @@ class _ArtistsTabScreenState extends ConsumerState<ArtistsTabScreen> {
     );
   }
 
-  List<Widget> _buildArtistSlivers(BuildContext context, List<String> artists) {
+  List<Widget> _buildArtistSlivers(List<String> artists) {
     if (artists.isEmpty) {
       return const [
         SliverFillRemaining(
@@ -149,7 +149,6 @@ class _ArtistsTabScreenState extends ConsumerState<ArtistsTabScreen> {
   }
 
   List<Widget> _buildGlobalSearchSlivers(
-    BuildContext context,
     WidgetRef ref,
     List<String> matchedArtists,
   ) {
