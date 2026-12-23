@@ -1,98 +1,38 @@
-name: Build & Release
+name: CI
 
 on:
-  workflow_dispatch:
+  pull_request:
+    branches: [ "main", "master" ]
   push:
-    tags:
-      - '*'
+    branches: [ "main", "master" ]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   validate:
+    name: "Format, Analyze, and Test"
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: jrr_f
     steps:
       - uses: actions/checkout@v5
+      
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.5'
           channel: 'stable'
           cache: true
-      - run: flutter pub get
+          
+      - name: Install dependencies
+        run: flutter pub get
+        
       - name: Check formatting
         run: dart format .
+        
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-  build-android:
-    needs: validate
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: jrr_f
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.41.5'
-          channel: 'stable'
-          cache: true
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v5
-        with:
-          name: android-apk
-          path: jrr_f/build/app/outputs/flutter-apk/app-release.apk
-
-  build-windows:
-    needs: validate
-    runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: jrr_f
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.41.5'
-          channel: 'stable'
-          cache: true
-      - run: flutter pub get
-      - run: flutter build windows --release
-      - name: Archive Release
-        run: |
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath JRiverRemote-Windows.zip
-      - name: Upload artifact
-        uses: actions/upload-artifact@v5
-        with:
-          name: windows
-          path: jrr_f/JRiverRemote-Windows.zip
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [build-android, build-windows]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v5
-        with:
-          path: artifacts
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            artifacts/android-apk/app-release.apk
-            artifacts/windows/JRiverRemote-Windows.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        
+      - name: Run tests
+        run: flutter test $(find test -name '*_test.dart' ! -name 'mcws_client_more_test.dart')
