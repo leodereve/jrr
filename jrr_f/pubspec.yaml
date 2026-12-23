@@ -70,6 +70,10 @@ dev_dependencies:
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.8
 
+dependency_overrides:
+  test_api: 0.7.14
+  matcher: 0.12.20
+
 flutter_launcher_icons:
   android: true
   ios: true
