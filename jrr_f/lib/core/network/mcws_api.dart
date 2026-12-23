@@ -158,8 +158,5 @@ extension McwsApiAudioSearch on McwsApi {
   Future<List<Track>> audioSearch({
     required String query,
     int startIndex = 0,
-  }) => filesSearch(
-    query: '[Media Type]=Audio $query',
-    startIndex: startIndex,
-  );
+  }) => filesSearch(query: query, startIndex: startIndex);
 }
