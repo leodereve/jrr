@@ -51,7 +51,6 @@ class McwsClient {
   // Connection
   // -------------------------------------------------------------------------
 
-  /// Authenticates via HTTP Basic auth. Returns the [AuthResult].
   Future<Either<AppException, AuthResult>> authenticate({
     required String username,
     required String password,
@@ -73,7 +72,6 @@ class McwsClient {
     );
   }
 
-  /// Calls Alive to verify server connectivity. Returns [Unit] on success.
   Future<Either<AppException, Unit>> alive() => _command(_api.alive);
 
   // -------------------------------------------------------------------------
@@ -84,7 +82,7 @@ class McwsClient {
     _api.getZones,
     (responseStr) => _parser.parse(responseStr).map((fields) {
       final count = int.tryParse(fields['NumberZones'] ?? '');
-      if (count == null) return []; // Or throw if strictly required
+      if (count == null) return [];
 
       final zones = <Zone>[];
       for (
@@ -252,9 +250,7 @@ class McwsClient {
 
   Future<Either<AppException, Unit>> clearQueue(String zoneId) =>
       _command(() => _api.clearQueue(zoneId: zoneId));
-
-  static String _esc(String value) =>
-      value.replaceAllMapped(RegExp(r'[\[\]()\-]'), (m) => '/${m[0]}');
+  static String _quote(String value) => '"${value.replaceAll('"', '""')}"';
 
   // -------------------------------------------------------------------------
   // Library browse & search
@@ -267,11 +263,9 @@ class McwsClient {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return right(Tracks.empty);
 
-    final term = _esc(trimmed);
     return _request(
       () => _api.audioSearch(
-        query:
-            '([Name] contains $term OR [Artist] contains $term OR [Album] contains $term)',
+        query: trimmed,
         startIndex: startIndex,
       ),
       (items) => right(
@@ -308,15 +302,15 @@ class McwsClient {
   ) => _request(
     () => _api.audioSearch(
       query:
-          '[Album Artist (auto)]=[${_esc(artist)}] ~limit=-1,1,[Album],[Filename (path)] ~sort=[Album]',
+          '[Album Artist (auto)]=${_quote(artist)} ~limit=-1,1,[Album],[Filename (path)] ~sort=[Album]',
     ),
     (tracks) => right(Albums(albums: tracks.map(Album.fromTrack).toList())),
   );
 
   Future<Either<AppException, Tracks>> getAlbumTracks(Album album) {
-    final base = '[Album]=[${_esc(album.name)}]';
+    final base = '[Album]=${_quote(album.name)}';
     final filtered = album.folderPath.isNotEmpty
-        ? '$base [Filename (path)]="${_esc(album.folderPath)}"'
+        ? '$base [Filename (path)]=${_quote(album.folderPath)}'
         : base;
     final query = '$filtered ~sort=[Disc #],[Track #]';
     return _request(
@@ -330,7 +324,7 @@ class McwsClient {
   ) => _request(
     () => _api.audioSearch(
       query:
-          '[Filename (path)]="${_esc(folderPath)}" ~sort=[Filename (path)],[Track #]',
+          '[Filename (path)]=${_quote(folderPath)} ~sort=[Filename (path)],[Track #]',
     ),
     (tracks) => right(Tracks(tracks: tracks)),
   );
