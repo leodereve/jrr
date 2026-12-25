@@ -11,6 +11,7 @@ import '../../../shared/widgets/loading_view.dart';
 import '../../../shared/widgets/scroll_chrome_listener.dart';
 import '../data/models/album.dart';
 import '../providers/library_providers.dart';
+import '../../../shared/widgets/tracks_popup_menu_view_model.dart';
 import 'library_item_tile.dart';
 
 @RoutePage()
@@ -280,68 +281,31 @@ class _ArtistTile extends StatelessWidget {
   }
 }
 
-class _AlbumTile extends StatelessWidget {
+class _AlbumTile extends ConsumerWidget {
   final Album album;
-
   const _AlbumTile({required this.album});
 
   @override
-  Widget build(BuildContext context) {
-    final subtitle = [
-      album.albumArtist,
-      if (album.date.isNotEmpty) album.date,
-    ].where((s) => s.isNotEmpty).join(' · ');
-
-    return GestureDetector(
-      onTap: () => context.router.push(AlbumDetailRoute(album: album)),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.line)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: AppColors.bg3,
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.album_outlined,
-                size: 22,
-                color: AppColors.text3,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    album.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.itemTitle,
-                  ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.sectionLabel,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.text3),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      leading: const Icon(Icons.album_outlined),
+      title: Text(album.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: album.albumArtist.isNotEmpty ? Text(album.albumArtist, maxLines: 1) : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.play_circle_fill, size: 28),
+            onPressed: () async {
+              final res = await ref.read(albumTracksProvider(album).future);
+              if (res.isNotEmpty) await ref.read(tracksPopupMenuViewModelProvider(res).notifier).playNow(res);
+            },
+          ),
+          const Icon(Icons.chevron_right),
+        ],
       ),
+      onTap: () => context.router.push(AlbumDetailRoute(album: album)),
     );
   }
 }
+
