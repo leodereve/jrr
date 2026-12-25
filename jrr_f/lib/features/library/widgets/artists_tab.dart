@@ -174,10 +174,14 @@ class _ArtistsTabScreenState extends ConsumerState<ArtistsTabScreen> {
       ],
       data: (tracksResult) {
         final tracks = tracksResult.tracks;
-        final albums = <Album>{
-          for (final t in tracks)
-            if (t.album.isNotEmpty) Album.fromTrack(t),
-        }.toList();
+        final albumMap = <String, Album>{};
+for (final t in tracks) {
+  if (t.album.isNotEmpty) {
+    albumMap.putIfAbsent('${t.album}\x00${t.albumArtistAuto}', () => Album.fromTrack(t));
+  }
+}
+final albums = albumMap.values.toList();
+
 
         if (matchedArtists.isEmpty && albums.isEmpty && tracks.isEmpty) {
           return const [
