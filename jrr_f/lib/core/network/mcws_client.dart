@@ -307,17 +307,14 @@ class McwsClient {
     (tracks) => right(Albums(albums: tracks.map(Album.fromTrack).toList())),
   );
 
-  Future<Either<AppException, Tracks>> getAlbumTracks(Album album) {
-    final base = '[Album]=${_quote(album.name)}';
-    final filtered = album.folderPath.isNotEmpty
-        ? '$base [Filename (path)]=${_quote(album.folderPath)}'
-        : base;
-    final query = '$filtered ~sort=[Disc #],[Track #]';
-    return _request(
-      () => _api.audioSearch(query: query),
-      (tracks) => right(Tracks(tracks: tracks)),
-    );
+    Future<Either<AppException, Tracks>> getAlbumTracks(Album album) async {
+    if (album.folderPath.isNotEmpty) {
+      final res = await _request(() => _api.audioSearch(query: '[Album]=${_quote(album.name)} [Filename (path)]=${_quote(album.folderPath)} ~sort=[Disc #],[Track #]'), (t) => right(Tracks(tracks: t)));
+      if (res.fold((_) => false, (t) => t.tracks.isNotEmpty)) return res;
+    }
+    return _request(() => _api.audioSearch(query: '[Album]=${_quote(album.name)} ~sort=[Disc #],[Track #]'), (t) => right(Tracks(tracks: t)));
   }
+
 
   Future<Either<AppException, Tracks>> getTracksByFolder(
     String folderPath,
