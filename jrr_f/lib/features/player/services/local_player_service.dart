@@ -347,11 +347,13 @@ class LocalPlayerService extends LocalPlayerServiceBase with SeekHandler {
       '[LocalPlayerService] Created source for track ${track.fileKey}: $url',
     );
 
-    return AudioSource.uri(
-      Uri.parse(url),
-      tag: track,
-      headers: {'User-Agent': 'JRR-Remote/1.0', 'X-MCWS-Token': token ?? ''},
-    );
+        return Platform.isWindows
+        ? AudioSource.uri(Uri.parse(url), tag: track)
+        : AudioSource.uri(
+            Uri.parse(url),
+            tag: track,
+            headers: {'User-Agent': 'JRR-Remote/1.0', 'X-MCWS-Token': token ?? ''},
+          );
   }
 
   // ─── just_audio → audio_service stream forwarding ─────────────────────
